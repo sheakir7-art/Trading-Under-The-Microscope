@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A free trading expectancy calculator. See how win rate, payoff and trading costs affect the expected result per trade.">
+<title>Trading Expectancy Calculator | Trading Under the Microscope</title>
+<style>
+:root{color-scheme:dark;--bg:#0b131c;--panel:#111e29;--line:#29404d;--text:#f3f6f7;--muted:#b1c4cd;--mint:#80efd1;--red:#ffac9c;--gold:#e9c571;font-family:system-ui,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 78% 9%,#153141 0,transparent 40rem),var(--bg);color:var(--text);line-height:1.55}
+[hidden]{display:none!important}
+.wrap{width:min(1060px,calc(100% - 40px));margin:auto}
+header,footer{border-bottom:1px solid var(--line);background:#0c161f}
+.mast,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;flex-wrap:wrap}
+.mast strong{font-size:1.04rem}.mast span{display:block}
+.mast span,footer span{color:var(--muted);font-size:.875rem}
+a{color:var(--mint);text-underline-offset:4px}
+.intro{padding:42px 0 25px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.5rem,6vw,4.55rem);line-height:1.02;letter-spacing:-.055em}
+h2{font-size:1.2rem;letter-spacing:-.02em}
+.intro p{color:var(--muted);max-width:54ch;margin-top:15px}
+.layout,.explain{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{min-width:0;border:1px solid var(--line);border-radius:19px;padding:24px;background:var(--panel)}
+.results{background:linear-gradient(150deg,#163140,#101c27 60%);border-color:#3e6875}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button,input{font:inherit}
+button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:#152733;color:var(--text);padding:5px 12px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.examples{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0 9px}
+#example-note,#iphone-note,#input-note,#interpretation,.mix{color:var(--muted);font-size:.9rem}
+#iphone-note,#input-note{margin-top:13px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:17px}
+label{min-width:0;font-size:.9rem;font-weight:630}
+input{display:block;width:100%;min-height:48px;border:1px solid #476472;border-radius:8px;background:#0a1721;color:var(--text);padding:7px 10px;margin-top:4px;font-size:1.1rem;font-variant-numeric:tabular-nums}
+#error{color:var(--red);margin-top:10px}
+.hero-number{font-size:clamp(2.4rem,6vw,4.1rem);line-height:1.16;letter-spacing:-.065em;display:block;margin:7px 0;overflow-wrap:anywhere}
+.hero-number[data-direction="1"]{color:var(--mint)}.hero-number[data-direction="-1"]{color:var(--red)}
+.outcomes{display:flex;border-radius:20px;overflow:hidden;height:10px;background:#253e4b;margin:15px 0 5px}
+.outcomes div{transition:flex-basis .2s ease}
+#wins{background:var(--mint)}#evens{background:var(--gold)}#losses{background:var(--red)}
+dl{margin:12px 0 0}
+dl div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:7px 0;font-size:.92rem}
+dd{margin:0;text-align:right;font-weight:680;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+.total{font-weight:700}
+.explain{padding:28px 0 34px}
+.explain p{color:var(--muted);margin-top:9px}
+footer{border-top:1px solid var(--line);border-bottom:0}
+@media(max-width:730px){.layout,.explain{grid-template-columns:1fr}.intro{padding-top:32px}.panel{padding:18px}}
+@media(max-width:370px){.wrap{width:calc(100% - 26px)}.panel{padding:14px}.examples button{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){.outcomes div{transition:none}}
+
+</style>
+
+</head>
+<body>
+<header><div class="wrap mast"><div><strong>Trading Under the Microscope</strong><span>Real Markets. Real Research. No Hype.</span></div><a href="#tool">Trading Research Toolbox</a></div></header>
+<main class="wrap" id="tool">
+  <section class="intro"><h1>Trading Expectancy<br>Calculator</h1><p>How much does your strategy make or lose per trade on average? See what happens when you change win rate, trade size or costs.</p></section>
+  <div class="layout">
+    <section class="panel inputs" aria-labelledby="assumptions">
+      <div class="section-head"><h2 id="assumptions">Trade assumptions</h2><button id="reset" type="button">Reset</button></div>
+      <div class="examples" aria-label="Educational examples"><button data-example="A" aria-pressed="true">Trader A</button><button data-example="B" aria-pressed="false">Trader B</button><button data-example="iphone" aria-pressed="false">iPhone 2</button></div>
+      <p id="example-note">Trader A wins 70% of trades and expects to lose $25 per trade.</p>
+      <p id="iphone-note" hidden>Historical backtesting · NQ · Jan 1, 2025 through Nov 28, 2026. One contract, $3.50 round-trip charges and zero additional modeled slippage.</p>
+      <form id="assumption-form" novalidate>
+        <label>Win rate (%)<input name="win" type="number" inputmode="decimal" step="any" min="0" max="100" value="70" required></label>
+        <label>Break-even trades (%)<input name="even" type="number" inputmode="decimal" step="any" min="0" max="100" value="0" aria-describedby="input-note"></label>
+        <label>Average winner ($)<input name="winner" type="number" inputmode="decimal" step="any" min="0" value="100" required aria-describedby="input-note"></label>
+        <label>Average loser ($)<input name="loser" type="number" inputmode="decimal" step="any" min="0" value="300" required aria-describedby="input-note"></label>
+        <label>Round-trip costs ($)<input name="cost" type="number" inputmode="decimal" step="any" min="0" value="5" required></label>
+        <label>Number of trades<input name="trades" type="number" inputmode="numeric" step="1" min="0" value="100" required></label>
+      </form>
+      <p id="input-note">Enter winners and losers as positive dollar amounts before expenses. Break-even trades have $0 gross P&amp;L and still incur the round-trip cost.</p>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <section class="panel results" aria-labelledby="estimate">
+      <h2 id="estimate">Expected result per trade</h2>
+      <output id="net" class="hero-number" aria-live="polite">—</output>
+      <p id="interpretation"></p>
+      <div class="outcomes" aria-hidden="true"><div id="wins"></div><div id="evens"></div><div id="losses"></div></div>
+      <p id="mix" class="mix"></p>
+      <dl>
+        <div><dt>Gross expectancy per trade</dt><dd id="gross">—</dd></div>
+        <div><dt>Loss rate</dt><dd id="loss">—</dd></div>
+        <div><dt>Break-even win rate after costs</dt><dd id="threshold">—</dd></div>
+        <div><dt>Profit factor before costs</dt><dd id="factor">—</dd></div>
+        <div><dt>Average reward-to-risk</dt><dd id="ratio">—</dd></div>
+        <div><dt>Maximum cost per trade</dt><dd id="capacity">—</dd></div>
+        <div class="total"><dt>Expected total after costs</dt><dd id="total">—</dd></div>
+      </dl>
+    </section>
+  </div>
+  <section class="explain">
+    <div><h2>How the math works</h2><p>Multiply the win rate by the average winner and subtract the loss rate times the average loser. That gives gross expectancy. Subtract one round-trip cost per trade to get net expectancy.</p><p>Break-even win rate holds the share of scratch trades fixed. Profit factor divides expected gross gains by expected gross losses. Reward-to-risk divides the average winner by the average loser.</p><p>The maximum cost is the gross expectancy when it’s zero or positive. If gross expectancy is negative, even free execution leaves a negative result.</p></div>
+    <div><h2>Why win rate alone falls short</h2><p>Trader A wins 70% and averages −$25 per trade after costs. Trader B wins 40% and averages +$55. The size of each win and loss changes the result.</p><p>Expectancy calculated from historical statistics does not guarantee future profitability.</p></div>
+  </section>
+</main>
+<footer><div class="wrap">Trading Under the Microscope <span>Free educational tool · Calculations stay in this browser</span></div></footer>
+<script>
+function calculate({ win, even, winner, loser, cost, trades }) {
+  if (![win, even, winner, loser, cost, trades].every(value => Number.isFinite(value) && value >= 0)) {
+    throw new Error('Enter a nonnegative number for each required field.');
+  }
+  if (win > 100 || even > 100 || win + even > 100) {
+    throw new Error('Win rate and break-even trades must add up to 100% or less.');
+  }
+  if (!Number.isSafeInteger(trades)) {
+    throw new Error('Enter a whole number of trades between 0 and 9,007,199,254,740,991.');
+  }
+  if (Math.max(winner, loser, cost) > 1e12) {
+    throw new Error('Enter dollar amounts of $1 trillion or less.');
+  }
+  const loss = Math.max(0, 100 - (win + even));
+  const gains = win / 100 * winner;
+  const losses = loss / 100 * loser;
+  const gross = gains - losses;
+  const net = gross - cost;
+  const possibleWin = 100 - even;
+  const scale = winner + loser;
+  const minimumWin = scale === 0 ? 0 : (cost + possibleWin / 100 * loser) / scale * 100;
+  const tolerance = Number.EPSILON * Math.max(cost, gains, losses);
+  const normalizedNet = Math.abs(net) <= tolerance ? 0 : net;
+  return {
+    loss, gross, net: normalizedNet, total: normalizedNet * trades,
+    threshold: cost > possibleWin / 100 * winner + Number.EPSILON * Math.max(cost, winner)
+      ? null : Math.min(minimumWin, possibleWin),
+    factor: quotient(gains, losses),
+    ratio: quotient(winner, loser),
+    capacity: gross >= 0 ? gross : null,
+  };
+}
+
+function quotient(numerator, denominator) {
+  if (denominator === 0) return numerator === 0 ? null : Infinity;
+  return numerator / denominator;
+}
+
+
+const get = id => document.getElementById(id);
+const form = get('assumption-form');
+const buttons = [...document.querySelectorAll('[data-example]')];
+const examples = {
+  A: { win: 70, even: 0, winner: 100, loser: 300, cost: 5, trades: 100 },
+  B: { win: 40, even: 0, winner: 300, loser: 100, cost: 5, trades: 100 },
+  iphone: { win: 78 / 117 * 100, even: 0, winner: 350, loser: 275, cost: 3.50, trades: 117 },
+};
+const notes = {
+  A: 'Trader A wins 70% of trades and expects to lose $25 per trade.',
+  B: 'Trader B wins 40% of trades and expects to make $55 per trade.',
+  iphone: 'iPhone 2 won 78 of 117 trades and averaged +$138.17 per trade after charges.',
+};
+const neutral = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const signed = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', signDisplay: 'exceptZero' });
+const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const pct = value => `${decimal.format(value)}%`;
+const ratio = value => value === null ? 'Undefined' : value === Infinity ? '∞' : decimal.format(value) + '×';
+const outputs = ['net', 'gross', 'loss', 'threshold', 'factor', 'ratio', 'capacity', 'total'];
+
+function render() {
+  const input = Object.fromEntries(Object.entries(examples.A).map(([name]) => {
+    const field = form.elements.namedItem(name);
+    return [name, name === 'even' && field.value === '' && !field.validity.badInput ? 0 : field.valueAsNumber];
+  }));
+  try {
+    const result = calculate(input);
+    get('error').hidden = true;
+    const formatted = {
+      net: signed.format(result.net), gross: signed.format(result.gross), loss: pct(result.loss),
+      threshold: result.threshold === null ? 'Unreachable' : pct(result.threshold),
+      factor: ratio(result.factor), ratio: ratio(result.ratio),
+      capacity: result.capacity === null ? 'No cost capacity' : neutral.format(result.capacity),
+      total: signed.format(result.total),
+    };
+    for (const id of outputs) get(id).textContent = formatted[id];
+    get('net').dataset.direction = Math.sign(result.net);
+    get('interpretation').textContent = result.net === 0 ? 'You break even after costs under these assumptions.'
+      : `You would ${result.net > 0 ? 'gain' : 'lose'} an average of ${neutral.format(Math.abs(result.net))} per trade after costs.`;
+    get('mix').textContent = `${pct(input.win)} wins · ${pct(input.even)} break-even · ${pct(result.loss)} losses`;
+    get('wins').style.flexBasis = input.win + '%';
+    get('evens').style.flexBasis = input.even + '%';
+    get('losses').style.flexBasis = result.loss + '%';
+  } catch (error) {
+    get('error').textContent = error.message;
+    get('error').hidden = false;
+    for (const id of outputs) get(id).textContent = '—';
+    get('net').dataset.direction = 0;
+    get('interpretation').textContent = 'Check your entries to see results.';
+    get('mix').textContent = '';
+    for (const id of ['wins', 'evens', 'losses']) get(id).style.flexBasis = '0%';
+  }
+}
+
+function select(name) {
+  for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.example === name);
+  get('example-note').textContent = notes[name];
+  get('iphone-note').hidden = name !== 'iphone';
+  if (examples[name]) {
+    for (const [field, value] of Object.entries(examples[name])) form.elements.namedItem(field).value = value;
+  }
+  render();
+}
+
+for (const button of buttons) button.addEventListener('click', () => select(button.dataset.example));
+get('reset').addEventListener('click', () => select('A'));
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', () => {
+  for (const button of buttons) button.setAttribute('aria-pressed', 'false');
+  get('example-note').textContent = 'Custom assumptions';
+  get('iphone-note').hidden = true;
+  render();
+});
+render();
+
+</script>
+</body>
+</html>
